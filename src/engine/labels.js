@@ -85,10 +85,11 @@ function toBitmap(cv, mono) {
 
 /**
  * Renderiza todas as etiquetas. "cancelled()" permite abandonar o trabalho
- * quando o usuário troca de arquivo no meio.
+ * quando o usuário troca de arquivo no meio; onProgress(feitas, total) alimenta a
+ * barra de progresso.
  * Retorna { pages: [{ bitmap, url, wmm, hmm, index, copy, copies }], warnings } ou null se cancelado.
  */
-export async function renderPages(text, settings, cancelled) {
+export async function renderPages(text, settings, cancelled, onProgress = () => {}) {
   await ZPL.loadFonts();
   if (cancelled()) return null;
 
@@ -101,6 +102,7 @@ export async function renderPages(text, settings, cancelled) {
   const pages = [];
   const warnings = new Set();
   let lastYield = performance.now();
+  onProgress(0, labels.length);
 
   for (let i = 0; i < labels.length; i++) {
     let r;
@@ -130,6 +132,7 @@ export async function renderPages(text, settings, cancelled) {
     const bitmap = toBitmap(canvas, settings.mono);
     const copies = settings.copies ? Math.min(r.copies, MAX_COPIES) : 1;
     for (let c = 0; c < copies; c++) pages.push({ bitmap, url, wmm: w, hmm: h, index: i + 1, copy: c + 1, copies });
+    onProgress(i + 1, labels.length);
 
     // Mantém a tela responsiva em arquivos com muitas etiquetas: cede a vez sempre que
     // passar de ~50 ms trabalhando (a cada 5 etiquetas a tela travava ~0,6 s).

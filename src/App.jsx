@@ -44,6 +44,7 @@ export default function App() {
   const [doc, setDoc] = useState({ text: '', name: '' });
   const [result, setResult] = useState({ pages: [], warnings: [] });
   const [rendering, setRendering] = useState(false);
+  const [progress, setProgress] = useState({ done: 0, total: 0 }); // etiquetas já geradas
   const [busy, setBusy] = useState(null); // 'pdf'
   const [pdfDone, setPdfDone] = useState(0); // páginas já colocadas no PDF
   const [panel, setPanel] = useState(null); // 'settings'
@@ -60,8 +61,10 @@ export default function App() {
     if (!doc.text.trim()) { setResult({ pages: [], warnings: [] }); setRendering(false); return undefined; }
     let cancelled = false;
     setRendering(true);
+    setProgress({ done: 0, total: 0 });
     const t = setTimeout(() => {
-      renderPages(doc.text, { size, w, h, dpmm, rotate, mono, copies }, () => cancelled)
+      const onProgress = (done, total) => { if (!cancelled) setProgress({ done, total }); };
+      renderPages(doc.text, { size, w, h, dpmm, rotate, mono, copies }, () => cancelled, onProgress)
         .then((r) => { if (r && !cancelled) { setResult(r); setRendering(false); } })
         .catch((e) => { if (!cancelled) { setRendering(false); showToast('Erro ao gerar: ' + cleanError(e), true); } });
     }, 120);
@@ -148,6 +151,7 @@ export default function App() {
               name={doc.name}
               pages={pages}
               rendering={rendering}
+              progress={progress}
               busy={busy}
               pdfDone={pdfDone}
               settings={settings}
@@ -156,7 +160,7 @@ export default function App() {
               onPdf={downloadPdf}
               onClose={() => setDoc({ text: '', name: '' })}
             />
-            <Preview pages={pages} warnings={warnings} rendering={rendering} />
+            <Preview pages={pages} warnings={warnings} rendering={rendering} progress={progress} />
           </section>
         )}
       </main>

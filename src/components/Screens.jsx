@@ -76,10 +76,10 @@ export function StartScreen({ onFiles, draft, onDraft, onConvert, onSample }) {
 
 function fmtMm(v) { return (Math.round(v * 10) / 10).toString().replace('.', ','); }
 
-export function Toolbar({ name, pages, rendering, busy, pdfDone, settings, set, onPrint, onPdf, onClose }) {
+export function Toolbar({ name, pages, rendering, progress, busy, pdfDone, settings, set, onPrint, onPdf, onClose }) {
   const n = pages.length;
   const status = rendering
-    ? 'Gerando…'
+    ? (progress.total ? 'Gerando ' + progress.done + ' de ' + progress.total + '…' : 'Gerando…')
     : n ? n + (n === 1 ? ' página' : ' páginas') + ' · ' + fmtMm(pages[0].wmm) + ' × ' + fmtMm(pages[0].hmm) + ' mm'
       : 'Nenhuma etiqueta';
   const disabled = !n || rendering || !!busy;
@@ -116,7 +116,7 @@ export function Toolbar({ name, pages, rendering, busy, pdfDone, settings, set, 
           <Icon name="download" />
           {busy === 'pdf' ? 'Gerando PDF… ' + pdfDone + '/' + n : 'Baixar PDF'}
         </button>
-        <button type="button" id="clear" className="btn quiet icon" title="Abrir outro arquivo"
+        <button type="button" id="clear" className="btn icon danger" title="Abrir outro arquivo"
           aria-label="Fechar e abrir outro arquivo" onClick={onClose}>
           <Icon name="close" />
         </button>
@@ -125,10 +125,25 @@ export function Toolbar({ name, pages, rendering, busy, pdfDone, settings, set, 
   );
 }
 
-export function Preview({ pages, warnings, rendering }) {
+// Aviso grande no lugar da prévia enquanto gera: só o "Gerando…" pequeno na barra de
+// cima passava despercebido (com 50 etiquetas são alguns segundos de tela vazia).
+function Loading({ done, total }) {
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  return (
+    <div className="loading" role="status" aria-live="polite">
+      <strong>Gerando etiquetas</strong>
+      <div className={'progress' + (total ? '' : ' indeterminate')} aria-hidden="true">
+        <span style={total ? { width: pct + '%' } : undefined} />
+      </div>
+      <span className="count">{total ? done + ' de ' + total : 'Lendo o arquivo…'}</span>
+    </div>
+  );
+}
+
+export function Preview({ pages, warnings, rendering, progress }) {
   return (
     <>
-      {warnings.length > 0 && (
+      {warnings.length > 0 && !rendering && (
         <div className="warnings">
           <strong>Alguns comandos foram ignorados: </strong>
           {warnings.slice(0, 12).map((w, k) => <span key={w}>{k ? ', ' : ''}<code>{w}</code></span>)}
@@ -136,10 +151,11 @@ export function Preview({ pages, warnings, rendering }) {
         </div>
       )}
       <div className="preview">
+        {rendering && <Loading done={progress.done} total={progress.total} />}
         {!pages.length && !rendering && (
           <div className="empty">Nenhuma etiqueta encontrada. O código precisa ter blocos ^XA … ^XZ.</div>
         )}
-        {pages.map((p, i) => (
+        {!rendering && pages.map((p, i) => (
           <figure className="label-card" key={i}>
             <img src={p.url} alt={'Etiqueta ' + p.index} />
             <figcaption>

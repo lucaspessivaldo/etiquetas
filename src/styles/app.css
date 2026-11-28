@@ -73,6 +73,13 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .btn.quiet { border-color: transparent; color: var(--secondary); }
 .btn.quiet:hover:not(:disabled) { border-color: transparent; background: var(--surface-2); color: var(--ink); }
 .btn.icon { width: 40px; padding: 0; }
+/* Fechar o arquivo: vermelho claro para se destacar das outras ações */
+.btn.danger {
+  background: color-mix(in oklch, var(--danger) 10%, white);
+  border-color: color-mix(in oklch, var(--danger) 30%, white);
+  color: var(--danger);
+}
+.btn.danger:hover:not(:disabled) { background: color-mix(in oklch, var(--danger) 18%, white); border-color: var(--danger); }
 .link {
   background: none; border: 0; padding: 0;
   font: inherit; color: var(--secondary); cursor: pointer;
@@ -109,13 +116,16 @@ select { padding-right: 32px; cursor: pointer; }
 main { max-width: 1200px; margin: 0 auto; padding: 0 24px 48px; }
 
 /* ---------- Tela inicial ---------- */
-.start { display: flex; flex-direction: column; gap: 24px; padding-top: 44px; }
-.start h1 { margin: 0; font-size: clamp(44px, 7vw, 80px); }
+.start {
+  display: flex; flex-direction: column; align-items: center; gap: 24px;
+  padding-top: 56px;
+}
+.start h1 { margin: 0; font-size: clamp(44px, 7vw, 80px); text-align: center; }
 
 /* Caixa única: abrir arquivo em cima, código colado embaixo */
 .paste {
   display: flex; flex-direction: column; gap: 16px;
-  max-width: 760px;
+  width: 100%; max-width: 760px;
   padding: 24px 24px 20px;
   background: var(--surface);
   border: 1px solid var(--line-strong); border-radius: var(--radius);
@@ -215,6 +225,35 @@ main { max-width: 1200px; margin: 0 auto; padding: 0 24px 48px; }
   grid-column: 1 / -1;
   padding: 64px 20px;
   text-align: center; color: var(--muted);
+}
+
+/* Gerando: aviso grande no lugar da prévia, com barra de progresso. Só aparece se
+   demorar mais que um instante, para não piscar quando é uma etiqueta só. */
+.loading {
+  grid-column: 1 / -1;
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+  padding: 80px 20px;
+  animation: loading-in .2s ease-out .15s both;
+}
+@keyframes loading-in { from { opacity: 0; } }
+.loading strong {
+  font-family: var(--font-display); font-weight: 400;
+  font-size: clamp(28px, 5vw, 40px); line-height: 1;
+  text-transform: uppercase; letter-spacing: .01em;
+}
+/* "progress", não "bar": .bar é a barra do topo e o padding dela empurrava o preenchimento */
+.loading .progress { width: min(380px, 100%); height: 6px; background: var(--line); overflow: hidden; }
+.loading .progress span { display: block; height: 100%; background: var(--ink); transition: width .2s ease-out; }
+/* Antes de saber o total (lendo o arquivo), um trecho da barra vai e volta */
+.loading .progress.indeterminate span { width: 30%; animation: bar-slide 1.1s ease-in-out infinite; }
+@keyframes bar-slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+.loading .count {
+  font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--secondary); font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading { animation: none; }
+  .loading .progress.indeterminate span { animation: none; }
 }
 
 /* ---------- Diálogos ---------- */
